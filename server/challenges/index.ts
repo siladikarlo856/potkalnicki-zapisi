@@ -74,7 +74,7 @@ async function newChallengeContent(body: Record<string, unknown>): Promise<{ con
   if (body.quiz !== undefined) {
     const quiz = body.quiz as QuizChallengeInput
     try {
-      return { content: quizChallengeContent(quiz, (await publicWords(100)).words), quiz }
+      return { content: quizChallengeContent(quiz, (await publicWords()).words), quiz }
     } catch {
       invalid('Invalid quiz challenge')
     }

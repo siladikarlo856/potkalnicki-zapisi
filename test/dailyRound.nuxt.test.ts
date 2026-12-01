@@ -98,6 +98,24 @@ describe('Riječ dana page', () => {
     expect(page.get('[data-testid="daily-sample"]').text()).toBe('Uzorak')
   })
 
+  it('shows the answer card example in dialect and in standard Croatian once the word is revealed', async () => {
+    const page = await mountPage()
+    await guess(page, 'škrlak')
+    const card = page.get('[data-testid="daily-answer-card"]')
+    expect(card.get('[data-testid="example-dialect"]').text()).toBe('„V nedelju si je del novi škrlak.”')
+    expect(card.get('[data-testid="example-dialect"]').attributes('lang')).toBe('hr-x-kajk')
+    expect(card.get('[data-testid="example-standard"]').text()).toBe('U nedjelju je stavio novi šešir.')
+  })
+
+  it('shows only the dialect line on the answer card when the example has no standard rendering', async () => {
+    current.entry.examples = [{ text: 'Škrlak ili klobuk.' }]
+    const page = await mountPage()
+    await guess(page, 'škrlak')
+    const card = page.get('[data-testid="daily-answer-card"]')
+    expect(card.get('[data-testid="example-dialect"]').text()).toBe('„Škrlak ili klobuk.”')
+    expect(card.find('[data-testid="example-standard-row"]').exists()).toBe(false)
+  })
+
   it.each([true, false])('excludes sample words from learning after a solved round: %s', async (solved) => {
     current.sample = true
     current.entry.status = 'placeholder'

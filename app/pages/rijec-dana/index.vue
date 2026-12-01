@@ -244,20 +244,14 @@ function copied() {
             <p class="pz-h2 font-normal">
               znači <b>{{ payload.entry.meaning.hr }}</b>
             </p>
-            <template v-if="example">
-              <p
-                class="mt-2"
-                lang="hr"
-              >
-                <i>„{{ example.text }}”</i>
-              </p>
-              <p
-                v-if="example.translation"
-                class="text-sm"
-              >
-                „{{ example.translation }}”
-              </p>
-            </template>
+            <PzExample
+              v-if="example"
+              class="mt-2"
+              :dialect="example.text"
+              :standard="example.translation"
+              size="sm"
+              on-accent
+            />
             <p
               v-if="nearNote"
               class="text-sm font-semibold"

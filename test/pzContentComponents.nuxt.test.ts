@@ -14,6 +14,7 @@ import PzFactsPanel from '../app/components/pz/PzFactsPanel.vue'
 import PzRecordLayout from '../app/components/pz/PzRecordLayout.vue'
 import PzQuote from '../app/components/pz/PzQuote.vue'
 import PzVerse from '../app/components/pz/PzVerse.vue'
+import PzExample from '../app/components/pz/PzExample.vue'
 import PzDialectTerm from '../app/components/pz/PzDialectTerm.vue'
 import PzWordRow from '../app/components/pz/PzWordRow.vue'
 import PzSourceList from '../app/components/pz/PzSourceList.vue'
@@ -350,6 +351,51 @@ describe('PzQuote', () => {
     expect(quote.find('i').text()).toBe('„Škrlak mi je zgubil”')
     expect(quote.find('footer').text()).toBe('kazivačica Marija K., Kalnik, zabilježeno 2025.')
     expect(quote.text()).toContain('Šešir mi se izgubio.')
+  })
+})
+
+describe('PzExample', () => {
+  const both = { dialect: 'Ja sem se zgubil v gorici', standard: 'Ja sam se izgubio u vinogradu.' }
+
+  it('shows the dialect and the standard sentence, each with its own label and language', async () => {
+    const example = await mountSuspended(PzExample, { props: { ...both, place: 'Sveti Petar Orehovec' } })
+    const dialect = example.find('[data-testid="example-dialect"]')
+    const standard = example.find('[data-testid="example-standard"]')
+    expect(dialect.text()).toBe('„Ja sem se zgubil v gorici”')
+    expect(dialect.attributes('lang')).toBe('hr-x-kajk')
+    expect(standard.text()).toBe('Ja sam se izgubio u vinogradu.')
+    expect(standard.attributes('lang')).toBe('hr')
+    expect(example.find('[data-testid="example-dialect-label"]').text()).toBe('Kako se kaže')
+    expect(example.find('[data-testid="example-standard-label"]').text()).toBe('Standardno')
+    expect(example.find('[data-testid="example-place"]').text()).toBe('Sveti Petar Orehovec')
+  })
+
+  it('tells the two apart without colour: labels as terms, italic quoted dialect, upright standard', async () => {
+    const example = await mountSuspended(PzExample, { props: both })
+    expect(example.findAll('dt')).toHaveLength(2)
+    expect(example.findAll('dd')).toHaveLength(2)
+    expect(example.find('[data-testid="example-dialect"]').classes()).toContain('italic')
+    expect(example.find('[data-testid="example-standard"]').classes()).not.toContain('italic')
+  })
+
+  it('shows only the dialect line, with no empty standard row, when there is no standard rendering', async () => {
+    const example = await mountSuspended(PzExample, { props: { dialect: both.dialect, standard: '  ' } })
+    expect(example.find('[data-testid="example-dialect"]').exists()).toBe(true)
+    expect(example.find('[data-testid="example-standard-row"]').exists()).toBe(false)
+    expect(example.findAll('dt')).toHaveLength(1)
+    expect(example.find('[data-testid="example-place"]').exists()).toBe(false)
+  })
+
+  it('shows only the standard line, with no empty dialect row, when there is no dialect sentence', async () => {
+    const example = await mountSuspended(PzExample, { props: { standard: both.standard } })
+    expect(example.find('[data-testid="example-dialect-row"]').exists()).toBe(false)
+    expect(example.find('[data-testid="example-standard"]').text()).toBe(both.standard)
+    expect(example.findAll('dt')).toHaveLength(1)
+  })
+
+  it('renders nothing when both are empty', async () => {
+    const example = await mountSuspended(PzExample, { props: { dialect: '', standard: undefined } })
+    expect(example.find('[data-testid="pz-example"]').exists()).toBe(false)
   })
 })
 

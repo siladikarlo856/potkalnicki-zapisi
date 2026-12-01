@@ -141,24 +141,18 @@ useSeoMeta({
           </p>
           <ul
             v-if="word.examples?.length"
-            class="mt-2 flex flex-col gap-3"
+            class="mt-2 flex flex-col gap-6"
             data-testid="speech-examples"
           >
             <li
               v-for="(example, index) in word.examples"
               :key="index"
-              class="border-s-2 border-accented ps-4"
             >
-              <PzQuote
+              <PzExample
                 :dialect="example.text"
-                :rendering="example.translation"
+                :standard="example.translation"
+                :place="exampleSettlement(example.areaId)"
               />
-              <p
-                v-if="exampleSettlement(example.areaId)"
-                class="pz-caption font-normal text-muted"
-              >
-                {{ exampleSettlement(example.areaId) }}
-              </p>
             </li>
           </ul>
         </section>

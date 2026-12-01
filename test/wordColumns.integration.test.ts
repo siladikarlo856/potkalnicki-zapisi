@@ -34,10 +34,14 @@ async function addWord(headword: string, fields: Record<string, unknown> = {}) {
 
 describe.skipIf(!db.enabled)('heritage_words admin columns on Postgres', () => {
   it('gave every word that existed before the migration a slug and a baseline revision', () => {
-    // Baseline rows exist only for words present when the migration ran: the 61 reloaded seed words.
+    // Baseline rows exist only for words present when the migration ran: the 61 reloaded seed words. The migration
+    // writes them in one statement, so they share the earliest revision timestamp; words imported by later
+    // migrations (the Sveti Petar Orehovec seed) get a later one and are not baseline rows.
     const rows = sql(`select w.id, w.slug, w.entry->>'headword', w.revision, w.updated_at = w.created_at, r.data ? 'search_text', r.data->>'slug' = w.slug
       from public.heritage_words w join public.content_revisions r on r.entity_kind = 'word' and r.entity_id = w.id::uuid
-      where r.actor = 'import' and r.action = 'insert' and r.revision = 1 order by w.created_at, w.id;`).split('\n').map(line => line.split('|'))
+      where r.actor = 'import' and r.action = 'insert' and r.revision = 1
+        and r.created_at = (select min(created_at) from public.content_revisions where entity_kind = 'word')
+      order by w.created_at, w.id;`).split('\n').map(line => line.split('|'))
     expect(rows).toHaveLength(61)
     const slugs = new Set<string>()
     for (const [id, slug, headword, revision, untouched, hasSearch, sameSlug] of rows) {

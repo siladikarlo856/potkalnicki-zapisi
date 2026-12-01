@@ -348,6 +348,16 @@ describe.skipIf(!harness.enabled)('word admin and public word APIs', () => {
     expect((await readPublic(1)).words.length).toBeLessThanOrEqual(1)
   })
 
+  it('returns every active word without a limit, and only the first few with one', async () => {
+    // More than 100 words are seeded (the Sveti Petar Orehovec import), so a default cap would drop some.
+    const { data, error } = await db.from('heritage_words').select('id').eq('active', true).eq('entry->sources->0->>id', 'src-sveti-petar-orehovec')
+    expect(error).toBeNull()
+    expect(data!.length).toBeGreaterThan(100)
+    const published = new Set((await readPublic()).words.map(w => w.id))
+    expect(data!.filter(row => !published.has(row.id))).toEqual([])
+    expect((await readPublic(100)).words.length).toBeLessThanOrEqual(100)
+  })
+
   it('bounds the public word query and answers 404 for a submission that does not exist', async () => {
     for (const limit of ['0', '101', '1.5', 'nope']) expect((await request(`/api/heritage/words?limit=${limit}`)).status).toBe(400)
     expect((await request('/api/review/submissions/999999999/word', { method: 'POST', secret: SECRET })).status).toBe(404)

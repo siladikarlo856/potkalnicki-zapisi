@@ -265,6 +265,10 @@
         "other": "{n} records"
       }
     },
+    "example": {
+      "dialect": "As said locally",
+      "standard": "Standard Croatian"
+    },
     "speech": {
       "baseForm": "Base form",
       "villageUnknown": "Villages not yet listed",

@@ -40,6 +40,20 @@ const detailPayload: WordPageResponse = {
 registerEndpoint('/api/heritage/words', () => listPayload)
 registerEndpoint('/api/heritage/words/hiza', () => detailPayload)
 
+const withExamples: WordPageResponse = {
+  ...detailPayload,
+  areas: [{ id: 'hr-kkz-sveti-petar-orehovec', name: 'Sveti Petar Orehovec', kind: 'settlement' }] as WordPageResponse['areas'],
+  word: {
+    ...listPayload.words[0]!,
+    slug: 'primjeri',
+    examples: [
+      { text: 'Hiža je velka.', translation: 'Kuća je velika.', areaId: 'hr-kkz-sveti-petar-orehovec' },
+      { text: 'Pred hižom je vrt.' }
+    ]
+  }
+}
+registerEndpoint('/api/heritage/words/primjeri', () => withExamples)
+
 describe('Potkalnički zapisi speech pages', () => {
   it('lists words grouped by letter with search', async () => {
     const page = await mountSuspended(SpeechIndex, { route: '/govor' })
@@ -64,5 +78,20 @@ describe('Potkalnički zapisi speech pages', () => {
     expect(page.text()).toContain('kaj')
     expect(page.get('[data-testid="speech-learn-word"]').attributes('href')).toContain('kartice=word:w-hiza')
     expect(page.get('[data-testid="word-suggest-correction"]').exists()).toBe(true)
+  })
+
+  it('shows each example in dialect and in standard Croatian, and only the dialect when there is no rendering', async () => {
+    const page = await mountSuspended(SpeechWord, {
+      route: { path: '/govor/primjeri', params: { slug: 'primjeri' } }
+    })
+    await vi.waitFor(() => expect(page.find('[data-testid="speech-examples"]').exists()).toBe(true))
+    const [both, dialectOnly] = page.findAll('[data-testid="speech-examples"] > li')
+    expect(both!.get('[data-testid="example-dialect"]').text()).toBe('„Hiža je velka.”')
+    expect(both!.get('[data-testid="example-dialect"]').attributes('lang')).toBe('hr-x-kajk')
+    expect(both!.get('[data-testid="example-standard"]').text()).toBe('Kuća je velika.')
+    expect(both!.get('[data-testid="example-place"]').text()).toBe('Sveti Petar Orehovec')
+    expect(dialectOnly!.get('[data-testid="example-dialect"]').text()).toBe('„Pred hižom je vrt.”')
+    expect(dialectOnly!.find('[data-testid="example-standard-row"]').exists()).toBe(false)
+    expect(dialectOnly!.findAll('dt')).toHaveLength(1)
   })
 })

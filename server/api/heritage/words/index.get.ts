@@ -1,6 +1,8 @@
 export default defineEventHandler(async (event) => {
-  const limit = Number(getQuery(event).limit ?? 100)
-  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+  // Without a limit the response holds every active word; a limit (1–100) asks for the first few by id.
+  const raw = getQuery(event).limit
+  const limit = raw === undefined ? undefined : Number(raw)
+  if (limit !== undefined && (!Number.isSafeInteger(limit) || limit < 1 || limit > 100)) {
     throw createError({ statusCode: 400, statusMessage: 'Invalid limit (1–100)' })
   }
   const result = await publicWords(limit)

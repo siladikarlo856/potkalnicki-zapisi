@@ -8,7 +8,7 @@ defineI18nRoute({ locales: ['hr'] })
 const { t } = useI18n()
 const localePath = useLocalePath()
 
-const { data: payload } = await useFetch<PublicWords>('/api/heritage/words', { query: { limit: 100 } })
+const { data: payload } = await useFetch<PublicWords>('/api/heritage/words')
 
 const query = ref('')
 

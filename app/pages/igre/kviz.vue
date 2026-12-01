@@ -82,16 +82,12 @@ useSeoMeta({
       >
         <template #feedback="{ question }">
           <template v-if="entryFor(question)">
-            <p
+            <PzExample
               v-if="entryFor(question)!.examples?.[0]"
-              class="text-xs"
-            >
-              <span class="mr-1 text-muted">{{ t('quiz.example') }}</span>
-              <span lang="hr"><i>{{ entryFor(question)!.examples![0]!.text }}</i><span
-                v-if="entryFor(question)!.examples![0]!.translation"
-                class="text-muted"
-              > — {{ entryFor(question)!.examples![0]!.translation }}</span></span>
-            </p>
+              :dialect="entryFor(question)!.examples![0]!.text"
+              :standard="entryFor(question)!.examples![0]!.translation"
+              size="sm"
+            />
             <div class="max-h-32 min-w-0 overflow-y-auto sm:max-h-48">
               <h3 class="mb-1 text-xs font-semibold text-muted">
                 {{ t('quiz.variants') }}

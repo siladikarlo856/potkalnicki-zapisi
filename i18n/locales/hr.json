@@ -467,7 +467,6 @@
     "correctOption": "Točan odgovor.",
     "yourAnswer": "Tvoj odgovor.",
     "meaning": "Značenje",
-    "example": "Primjer:",
     "variants": "Inačice po mjestima",
     "next": "Sljedeća riječ",
     "results": "Pogledaj rezultat",
@@ -925,6 +924,10 @@
       "sourceFor": "Uz osobu: {name}",
       "back": "Sve osobe",
       "updatedAt": "Zadnja izmjena: {date}"
+    },
+    "example": {
+      "dialect": "Kako se kaže",
+      "standard": "Standardno"
     },
     "speech": {
       "title": "Naš govor",
