@@ -24,7 +24,9 @@ export const WORD_CATEGORY_TOPICS: { id: TopicId, label: string, category: Daily
   { id: 'rijeci-funkcijske', label: 'Male riječi', category: 'function' },
   { id: 'rijeci-zivotinje', label: 'Životinje', category: 'animals' },
   { id: 'rijeci-osjecaji', label: 'Osjećaji', category: 'feelings' },
-  { id: 'rijeci-priroda', label: 'Priroda', category: 'weather' }
+  { id: 'rijeci-priroda', label: 'Vremenske prilike', category: 'weather' },
+  { id: 'rijeci-svakodnevica', label: 'Svakodnevica', category: 'everyday' },
+  { id: 'rijeci-priroda-okolis', label: 'Priroda', category: 'nature' }
 ]
 
 const BASTINA_CRKVE = new Set(['church', 'cathedral', 'chapel', 'chapel-shrine', 'monastery'])

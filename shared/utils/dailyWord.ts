@@ -2,7 +2,7 @@ import type { Area, WordEntry } from '../../app/types/heritage'
 import { pickDistractors, seededRandom } from './multipleChoice'
 import { DISTRACTOR_LIMIT, MAX_DISTRACTORS } from './word'
 
-export const DAILY_CATEGORIES = ['house', 'yard', 'clothing', 'food', 'time', 'weather', 'people', 'body', 'animals', 'work', 'customs', 'feelings', 'function'] as const
+export const DAILY_CATEGORIES = ['house', 'yard', 'clothing', 'food', 'time', 'weather', 'people', 'body', 'animals', 'work', 'customs', 'feelings', 'function', 'everyday', 'nature'] as const
 export type DailyCategory = typeof DAILY_CATEGORIES[number]
 export type DailyText = { hr: string, en?: string }
 export type DailyClue

@@ -107,9 +107,9 @@ describe('shared distractors and categories', () => {
     expect(pickDistractors(entry, [entry, other], seededRandom(1))).toEqual([])
     expect(pickDistractors(entry, [entry, other], seededRandom(1), 3, 'hr')).toEqual([other])
   })
-  it('defines all thirteen editorial slugs once', () => {
-    expect(DAILY_CATEGORIES).toEqual(['house', 'yard', 'clothing', 'food', 'time', 'weather', 'people', 'body', 'animals', 'work', 'customs', 'feelings', 'function'])
-    expect(new Set(DAILY_CATEGORIES).size).toBe(13)
+  it('defines all fifteen editorial slugs once', () => {
+    expect(DAILY_CATEGORIES).toEqual(['house', 'yard', 'clothing', 'food', 'time', 'weather', 'people', 'body', 'animals', 'work', 'customs', 'feelings', 'function', 'everyday', 'nature'])
+    expect(new Set(DAILY_CATEGORIES).size).toBe(15)
   })
 })
 

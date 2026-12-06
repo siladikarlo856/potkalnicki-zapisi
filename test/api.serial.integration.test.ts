@@ -372,7 +372,7 @@ describe.skipIf(!harness.enabled)('word admin and public word APIs', () => {
     const slug = 'arhivska-rijec'
     const newSlug = 'arhivska-rijec-nova'
     expect((await db.from('heritage_words').update({ slug }).eq('id', word.entry.id)).error).toBeNull()
-    expect((await readPublic(100)).words.some(w => w.id === word.entry.id && w.slug === slug)).toBe(true)
+    expect((await readPublic()).words.some(w => w.id === word.entry.id && w.slug === slug)).toBe(true)
     const page = await request(`/api/heritage/words/${slug}`)
     expect(page.status).toBe(200)
     const body = await page.json() as { word: { headword: string, slug: string }, related: unknown[] }

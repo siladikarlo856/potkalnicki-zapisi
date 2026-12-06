@@ -1453,7 +1453,9 @@
       "work": "rad, alati i polje",
       "customs": "običaji i blagdani",
       "feelings": "osjećaji i ponašanje",
-      "function": "mala riječ (zamjenica, prilog…)"
+      "function": "mala riječ (zamjenica, prilog…)",
+      "everyday": "svakodnevica",
+      "nature": "priroda"
     },
     "streakDays": {
       "one": "{n} dan",
