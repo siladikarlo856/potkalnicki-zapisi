@@ -6,6 +6,8 @@ Potkalnički zapisi is the heritage and Digital Atlas for Potkalničko prigorje:
 
 The home page's **Pet općina** section, `/mjesta/` and each town or municipality page (`/mjesta/[opcina]/`) share one layout: a map of the real municipal boundaries beside a search field and a scrollable list of cards; on a phone the list follows the map. Pointing at a card outlines its area or settlement on the map, and pointing at the map marks the card. Everything on the map is also reachable from the list. On the home page and `/mjesta/`, search finds towns, municipalities and settlements across the region and places matching settlements on the map. A town or municipality page lists its settlements and links to its records on **Baština**; `/bastina/?opcina=<slug>` opens that list already filtered to the unit.
 
+A settlement page (`/mjesta/[opcina]/[naselje]/`) shows its record count, or **još bez zapisa** when none are linked. Its map uses the real municipal boundaries, zooms to the settlement's municipality and marks the settlement by name when coordinates are available. The map sits beside the content on desktop, below the facts when present; on a phone it follows the content. The map is a locator without navigation. On pages without heritage records, **Riječi iz šire okolice** identifies words from the wider municipality when no local words are recorded; the settlement's own words appear under **Riječi odavde**.
+
 ## Play and learn
 
 `/igraj/` brings together Riječ dana, learning cards, games and shared challenges. The full games catalogue remains at `/igre/`.

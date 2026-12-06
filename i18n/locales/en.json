@@ -171,6 +171,8 @@
       "entriesLabel": "Ways into the atlas",
       "statSettlements": "Settlements",
       "statItems": "Records",
+      "areaWordsTitle": "Words from the wider area",
+      "settlementMapLabel": "Map: {name} within {municipality}, other areas dimmed.",
       "settlementNoRecords": "no records yet",
       "emptyHeritageTitle": "We are still collecting heritage records.",
       "contributeWord": "Word",

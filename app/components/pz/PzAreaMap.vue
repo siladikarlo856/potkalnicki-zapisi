@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Area map: the towns and municipalities drawn from their real boundaries (OpenStreetMap, the games' map frame) for
-// the place pages. It mirrors the list beside it (PzPlaceExplorer) and is never the only way to a place: an area or a
-// point answers a pointer (a click opens it, hovering marks its card), while keyboard and screen-reader users reach
-// every place through the list, so the drawing is one image named by `label`. Fills only tell neighbours apart; the
+// the place pages. Entries with `to` answer a pointer; interactive consumers (PzPlaceExplorer) must mirror every
+// destination in an accompanying list for keyboard and screen-reader users. Without `to`, entries only locate places.
+// The drawing is one image named by `label`. Fills only tell neighbours apart; the
 // outline and the name carry the meaning. `selected` zooms to one area and dims the others; `active` outlines an area
-// or lifts a point and names it; a zoomed map leaves the selected area unnamed, as the page title names it. Names and points sit over the drawing in CSS pixels, so they keep their size at any zoom.
+// or lifts a point and names it; a zoomed map leaves the selected area unnamed, as the page context names it. Names and points sit over the drawing in CSS pixels, so they keep their size at any zoom.
 import { MUNICIPALITY_BOUNDARIES } from '#shared/utils/games/mapBoundaries'
 import { MAP_FRAME, project } from '#shared/utils/games/mapFrame'
 
@@ -26,9 +26,9 @@ export interface PzAreaMapPoint {
 
 const props = defineProps<{
   areas: PzAreaMapArea[]
-  /** Zoom to this area and dim the others (a municipality page). */
+  /** Zoom to this area and dim the others. */
   selected?: string
-  /** The area slug or point id under the pointer or focus in the list. */
+  /** The area slug or point id to emphasize, such as the focused list entry or current settlement. */
   active?: string
   points?: PzAreaMapPoint[]
   /** The sentence that says what the map shows. */
@@ -100,7 +100,6 @@ function nameInside(area: (typeof drawn.value)[number], placed: MapPos[]) {
   return best
 }
 
-// A zoomed map names only the neighbours: the selected area's name is already the page's title.
 const names = computed(() => {
   const others = drawn.value.filter(area => area.slug !== props.selected)
   const named = others.flatMap((area) => {

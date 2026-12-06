@@ -824,6 +824,8 @@
       "entriesLabel": "Ulazi u atlas",
       "statSettlements": "Naselja",
       "statItems": "Zapisa",
+      "areaWordsTitle": "Riječi iz šire okolice",
+      "settlementMapLabel": "Karta: {name} u području {municipality}, ostala su područja prigušena.",
       "settlementNoRecords": "još bez zapisa",
       "emptyHeritageTitle": "Zapise baštine još skupljamo.",
       "contributeWord": "Riječ",

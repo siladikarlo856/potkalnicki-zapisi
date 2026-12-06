@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AtlasMunicipalityResponse, AtlasSettlementResponse } from '~~/shared/types/publicAtlas'
+import type { AtlasMunicipalityResponse, AtlasOverviewResponse, AtlasSettlementResponse } from '~~/shared/types/publicAtlas'
 import { pzRoutes } from '~~/shared/utils/appRoutes'
 
 definePageMeta({ layout: 'potkalnicko' })
@@ -21,6 +21,8 @@ if (page.value && route.params.opcina !== page.value.municipality.slug) {
   await navigateTo(localePath(page.value.settlement.path), { redirectCode: 301, replace: true })
 }
 
+const { data: overview } = await useFetch<AtlasOverviewResponse>('/api/atlas/overview')
+
 const correctionOpen = ref(false)
 const proposalOpen = ref(false)
 const formatDate = (iso: string) => new Intl.DateTimeFormat('hr-HR', { dateStyle: 'long' }).format(new Date(iso))
@@ -34,6 +36,18 @@ const items = computed(() => (page.value?.items ?? []).map(item => ({
   to: item.path ? localePath(item.path) : undefined,
   categoryLabel: item.category.label
 })))
+
+// The map zooms to the municipality and lifts this village as a named point (a village without a centroid has no point).
+const mapAreas = computed(() => {
+  const current = municipality.value
+  const all = (overview.value?.municipalities ?? []).map(m => ({ slug: m.slug, name: m.name }))
+  if (!current || all.some(area => area.slug === current.slug)) return all
+  return [...all, { slug: current.slug, name: current.name }]
+})
+const mapPoints = computed(() => {
+  const { id, name, centroid } = settlement.value ?? {}
+  return id && name && centroid ? [{ id, name, lat: centroid.lat, lng: centroid.lng }] : []
+})
 
 // Thin: no heritage item is linked to the village yet. The page then leads with what is known and one invitation.
 const thin = computed(() => items.value.length === 0)
@@ -95,11 +109,8 @@ useSeoMeta({
     :data-state="thin ? 'thin' : 'rich'"
     data-testid="settlement-page"
   >
-    <div
-      class="grid grid-cols-1 gap-8 lg:gap-x-12"
-      :class="thin ? undefined : 'lg:grid-cols-[minmax(0,1fr)_var(--pz-side-panel)]'"
-    >
-      <header class="flex max-w-(--pz-measure) flex-col gap-3">
+    <div class="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_var(--pz-side-panel)] lg:gap-y-8">
+      <header class="flex min-w-0 max-w-(--pz-measure) flex-col gap-3 lg:col-start-1 lg:row-start-1">
         <PzBackPill :to="municipalityPath(municipality.slug)">
           {{ municipality.label }}
         </PzBackPill>
@@ -109,18 +120,17 @@ useSeoMeta({
         <h1 class="pz-h1 wrap-anywhere text-highlighted lg:pz-display">
           {{ settlement.name }}
         </h1>
-        <p class="pz-body-sm flex items-center gap-1.5 text-muted">
+        <p
+          class="pz-body-sm flex items-center gap-1.5 tabular-nums"
+          :class="thin ? 'text-dimmed' : 'text-muted'"
+          data-testid="settlement-records"
+        >
           <UIcon
             name="i-lucide-map-pin"
             class="size-4 shrink-0"
             aria-hidden="true"
           />
-          <NuxtLink
-            :to="municipalityPath(municipality.slug)"
-            class="text-primary underline underline-offset-2"
-          >
-            {{ municipality.label }}
-          </NuxtLink>
+          {{ thin ? t('pz.explore.settlementNoRecords') : countNoun(items.length, 'zapis', 'zapisa') }}
         </p>
         <UButton
           v-if="thin"
@@ -133,46 +143,52 @@ useSeoMeta({
         />
       </header>
 
-      <PzFactPanel
-        v-if="!thin"
-        class="max-lg:[&_[data-testid=pz-fact-panel-actions]]:hidden lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start"
-        :facts="[
-          { label: t('pz.explore.factMunicipality'), value: municipality.label, to: municipalityPath(municipality.slug) },
-          { label: t('pz.explore.factRecords'), value: String(items.length) }
-        ]"
-        :play="{ title: t('pz.explore.playWords', { name: settlement.name }), to: learnTo, description: t('pz.explore.playWordsBlurb') }"
-      >
-        <template #actions>
-          <UButton
-            :to="learnTo"
-            :label="t('pz.explore.wordsFromHere')"
-            icon="i-lucide-book-open"
-            size="lg"
-            block
-            data-testid="settlement-primary-action"
-          />
-          <UButton
-            :label="t('pz.heritage.suggestSettlementCorrection')"
-            icon="i-lucide-pencil"
-            color="neutral"
-            variant="outline"
-            size="lg"
-            block
-            class="ring-(--ui-border-accented)"
-            aria-haspopup="dialog"
-            data-testid="settlement-suggest-correction"
-            @click="correctionOpen = true"
-          />
-        </template>
-      </PzFactPanel>
+      <!-- The side column: facts over the map on a desktop, kept in view beside long content when the screen is tall enough; on a phone the map follows the page's content. -->
+      <div class="flex min-w-0 flex-col gap-6 max-lg:contents lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start [@media(min-width:64rem)_and_(min-height:52rem)]:sticky [@media(min-width:64rem)_and_(min-height:52rem)]:top-22">
+        <PzFactPanel
+          v-if="!thin"
+          class="max-lg:[&_[data-testid=pz-fact-panel-actions]]:hidden lg:static!"
+          :facts="[
+            { label: t('pz.explore.factMunicipality'), value: municipality.label, to: municipalityPath(municipality.slug) },
+            { label: t('pz.explore.factRecords'), value: String(items.length) }
+          ]"
+          :play="{ title: t('pz.explore.playWords', { name: settlement.name }), to: learnTo, description: t('pz.explore.playWordsBlurb') }"
+        >
+          <template #actions>
+            <UButton
+              :to="learnTo"
+              :label="t('pz.explore.wordsFromHere')"
+              icon="i-lucide-book-open"
+              size="lg"
+              block
+              data-testid="settlement-primary-action"
+            />
+            <UButton
+              :label="t('pz.heritage.suggestSettlementCorrection')"
+              icon="i-lucide-pencil"
+              color="neutral"
+              variant="outline"
+              size="lg"
+              block
+              class="ring-(--ui-border-accented)"
+              aria-haspopup="dialog"
+              data-testid="settlement-suggest-correction"
+              @click="correctionOpen = true"
+            />
+          </template>
+        </PzFactPanel>
 
-      <PzSchematicMap
-        class="lg:col-start-2 lg:row-start-2"
-        :selected="mapAreaForMunicipality(municipality.slug)"
-        :label="`Lokator: ${settlement.name}, ${municipality.label}`"
-      />
+        <PzAreaMap
+          class="max-lg:order-last"
+          :areas="mapAreas"
+          :selected="municipality.slug"
+          :points="mapPoints"
+          :active="settlement.id"
+          :label="t('pz.explore.settlementMapLabel', { name: settlement.name, municipality: municipality.label })"
+        />
+      </div>
 
-      <div class="flex min-w-0 flex-col gap-8">
+      <div class="flex min-w-0 flex-col gap-8 lg:col-start-1 lg:row-start-2">
         <PzEmptyState
           v-if="thin"
           :title="t('pz.explore.thinTitle', { name: settlement.name })"
@@ -184,7 +200,16 @@ useSeoMeta({
             v-if="municipalityWords.length"
             #known
           >
-            <ul class="flex flex-col gap-3">
+            <h4
+              class="pz-label text-highlighted"
+              data-testid="settlement-area-words-title"
+            >
+              {{ t('pz.explore.areaWordsTitle') }}
+            </h4>
+            <ul
+              class="flex flex-col gap-3"
+              data-testid="settlement-area-words"
+            >
               <li
                 v-for="word in municipalityWords"
                 :key="word.id"
@@ -318,7 +343,7 @@ useSeoMeta({
             icon="i-lucide-pencil"
             color="neutral"
             variant="ghost"
-            class="self-start"
+            class="min-h-(--pz-tap-min) max-w-full justify-start self-start text-start whitespace-normal"
             aria-haspopup="dialog"
             data-testid="settlement-suggest-correction"
             @click="correctionOpen = true"
@@ -329,7 +354,7 @@ useSeoMeta({
             icon="i-lucide-plus"
             color="neutral"
             variant="ghost"
-            class="self-start"
+            class="min-h-(--pz-tap-min) max-w-full justify-start self-start text-start whitespace-normal"
             aria-haspopup="dialog"
             data-testid="settlement-suggest-item"
             @click="proposalOpen = true"

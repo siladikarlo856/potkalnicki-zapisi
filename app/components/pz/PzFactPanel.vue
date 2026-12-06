@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The side panel on heritage, word and settlement pages: facts, trust, sources, actions and the way into a
-// game. 340px and sticky at 88px on desktop; on a phone the same sections fold into the page; in print it
+// game. Uses the shared side-panel width and sticks below the desktop header by default;
+// on a phone the same sections fold into the page; in print it
 // prints inline, as text. Content comes in slots, so the trust slot takes whatever badges the page uses.
 export interface PzFact {
   label: string

@@ -105,6 +105,45 @@ describe('Settlement', () => {
     expect(page.text()).not.toContain('0 zapisa')
     page.unmount()
   })
+
+  it('locates the village on the area map zoomed to its municipality, named, with neighbouring boundaries', async () => {
+    const page = await mount(Settlement, '/mjesta/opcina-kalnik/kalnik/', { opcina: 'opcina-kalnik', naselje: 'kalnik' })
+    await vi.waitFor(() => expect(page.find('[data-testid="area-map"]').exists()).toBe(true))
+    const map = page.get('[data-testid="area-map"]')
+    expect(page.find('[data-testid="schematic-map"]').exists()).toBe(false)
+    expect(map.attributes('data-selected')).toBe('opcina-kalnik')
+    expect(map.get('svg').attributes('aria-label')).toBe('Karta: Kalnik u području Općina Kalnik, ostala su područja prigušena.')
+    expect(map.findAll('[data-point]').map(point => point.text())).toEqual(['Kalnik'])
+    await vi.waitFor(() => expect(map.find('[data-area-name]').exists()).toBe(true))
+    page.unmount()
+  })
+
+  it('keeps the map beside the content on a desktop and lets the header and content share the left column, thin or rich', async () => {
+    for (const [path, params] of [
+      ['/mjesta/opcina-kalnik/kalnik/', { opcina: 'opcina-kalnik', naselje: 'kalnik' }],
+      ['/mjesta/opcina-kalnik/sopron/', { opcina: 'opcina-kalnik', naselje: 'sopron' }]
+    ] as const) {
+      const page = await mount(Settlement, path, params)
+      await vi.waitFor(() => expect(page.find('[data-testid="area-map"]').exists()).toBe(true))
+      const grid = page.get('[data-testid="settlement-page"] > div')
+      expect(grid.classes()).toContain('lg:grid-cols-[minmax(0,1fr)_var(--pz-side-panel)]')
+      // The map never sits in a cell of its own beyond the two columns, and the fact panel shows only on a rich page.
+      expect(grid.get('[data-testid="area-map"]').element.parentElement!.classList).toContain('lg:col-start-2')
+      expect(page.find('[data-testid="pz-fact-panel"]').exists()).toBe(page.get('[data-testid="settlement-page"]').attributes('data-state') === 'rich')
+      page.unmount()
+    }
+  })
+
+  it('says how many records a village has, or that it has none yet', async () => {
+    const rich = await mount(Settlement, '/mjesta/opcina-kalnik/kalnik/', { opcina: 'opcina-kalnik', naselje: 'kalnik' })
+    await vi.waitFor(() => expect(rich.find('[data-testid="settlement-records"]').exists()).toBe(true))
+    expect(rich.get('[data-testid="settlement-records"]').text()).toMatch(/^\d+ zapis/)
+    rich.unmount()
+    const thin = await mount(Settlement, '/mjesta/opcina-kalnik/sopron/', { opcina: 'opcina-kalnik', naselje: 'sopron' })
+    await vi.waitFor(() => expect(thin.find('[data-testid="settlement-records"]').exists()).toBe(true))
+    expect(thin.get('[data-testid="settlement-records"]').text()).toBe('još bez zapisa')
+    thin.unmount()
+  })
 })
 
 describe('Heritage list', () => {
