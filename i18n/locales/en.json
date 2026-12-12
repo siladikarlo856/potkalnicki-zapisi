@@ -111,7 +111,12 @@
       "title": "Help us",
       "variant": "Where I’m from, we say it differently",
       "usage": "Used in my village too",
-      "close": "Close the form"
+      "close": "Close the form",
+      "word": "Word",
+      "variantLabel": "How do you say it where you are?",
+      "variantHelp": "The word or phrase the way you say it",
+      "variantRequired": "Enter how you say it where you are.",
+      "addAbout": "Add your name or contact (optional)"
     },
     "nextSteps": {
       "title": "What next?",

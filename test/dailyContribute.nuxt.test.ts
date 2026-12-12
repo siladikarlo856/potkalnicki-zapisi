@@ -80,27 +80,68 @@ describe('contributions from the daily word', () => {
     expect(form()).toBeNull()
   })
 
-  it('opens the variant form with the usual prefill and sends the word link without requiring a place', async () => {
+  it('lets every button label wrap instead of being cut off', async () => {
+    const page = await mountFinished()
+    await finish()
+    for (const id of ['variant', 'usage', 'correction']) {
+      const label = page.get(`[data-testid="daily-contribute-${id}"]`).findAll('span').find(span => span.text().length > 0)!
+      expect(label.classes(), id).toContain('whitespace-normal')
+      expect(label.classes(), id).not.toContain('truncate')
+    }
+  })
+
+  it('opens the variant form with the word filled in and asks only for the local form', async () => {
     const page = await mountFinished()
     await finish()
     await page.get('[data-testid="daily-contribute-variant"]').trigger('click')
     expect(page.get('[data-testid="daily-contribute-variant"]').attributes('aria-expanded')).toBe('true')
-    await vi.waitFor(() => expect(field<HTMLTextAreaElement>('textarea').value).toBe('Umjesto „hiža“ kod nas se kaže: '))
+    await vi.waitFor(() => expect(form()!.querySelector('[data-testid="word-intent-word"]')?.textContent).toContain('hiža'))
+    // No free-text box to retype the word in: one short field for the local form, and the place next to it.
+    expect(form()!.querySelector('textarea')).toBeNull()
+    expect(form()!.textContent).toContain('Kako se to kaže kod vas?')
     expect(form()!.textContent).toContain('Gdje se tako govori? (nije obavezno)')
-    await type(field<HTMLTextAreaElement>('textarea'), 'Umjesto „hiža“ kod nas se kaže: kuća')
+    // Name and contact wait behind a button; the consent is still there.
+    expect(field<HTMLElement>('fieldset').style.display).toBe('none')
+    expect(form()!.textContent).toContain('Dodaj ime ili kontakt (nije obavezno)')
+    await vi.waitFor(() => expect(document.activeElement).toBe(field<HTMLInputElement>('input[lang="hr"]')))
+    // Moving on from the field untouched is not an error yet.
+    field<HTMLInputElement>('input[lang="hr"]').blur()
     await consent()
+    expect(form()!.querySelector('[data-testid="contribute-error-summary"]')).toBeNull()
+    button('Pošalji').click()
+    await vi.waitFor(() => expect(form()!.textContent).toContain('Upiši kako se to kaže kod vas.'))
+    expect(posted).toHaveLength(0)
+    await type(field<HTMLInputElement>('input[lang="hr"]'), '  kuća ')
     button('Pošalji').click()
     await vi.waitFor(() => expect(posted).toHaveLength(1))
-    expect(posted[0]).toMatchObject({ type: 'word', wordId: WORD_ID, intent: 'variant', placeId: null, consentPublish: true, locale: 'hr' })
+    expect(posted[0]).toMatchObject({ text: 'Umjesto „hiža“ kod nas se kaže: kuća', type: 'word', wordId: WORD_ID, intent: 'variant', placeId: null, consentPublish: true, locale: 'hr' })
     await vi.waitFor(() => expect(form()!.textContent).toContain('Hvala, prilog je stigao!'))
   })
 
-  it('opens the usage form prefilled, requires the place and sends the intent with the word', async () => {
+  it('keeps the name and contact one tap away', async () => {
+    const page = await mountFinished()
+    await finish()
+    await page.get('[data-testid="daily-contribute-variant"]').trigger('click')
+    await vi.waitFor(() => expect(form()).not.toBeNull())
+    button('Dodaj ime ili kontakt (nije obavezno)').click()
+    await vi.waitFor(() => expect(field<HTMLElement>('fieldset').style.display).not.toBe('none'))
+    await type(field<HTMLInputElement>('input[autocomplete="name"]'), 'Ana')
+    await type(field<HTMLInputElement>('input[lang="hr"]'), 'kuća')
+    await consent()
+    button('Pošalji').click()
+    await vi.waitFor(() => expect(posted).toHaveLength(1))
+    expect(posted[0]).toMatchObject({ name: 'Ana', intent: 'variant', wordId: WORD_ID })
+  })
+
+  it('opens the usage form with the word and sentence filled in, so only the place is left to choose', async () => {
     const page = await mountFinished()
     await finish()
     await page.get('[data-testid="daily-contribute-usage"]').trigger('click')
-    await vi.waitFor(() => expect(field<HTMLTextAreaElement>('textarea').value).toBe('„hiža“ kaže se i u mom mjestu.'))
+    await vi.waitFor(() => expect(form()!.querySelector('[data-testid="word-intent-statement"]')?.textContent?.trim()).toBe('„hiža“ kaže se i u mom mjestu.'))
+    expect(form()!.querySelector('[data-testid="word-intent-word"]')?.textContent).toContain('hiža')
+    expect(form()!.querySelector('textarea')).toBeNull()
     expect(form()!.textContent).toContain('U kojem se mjestu tako kaže?')
+    await vi.waitFor(() => expect(document.activeElement).toBe(field<HTMLInputElement>('[role="combobox"]')))
     expect(form()!.textContent).not.toContain('Gdje se tako govori? (nije obavezno)')
     await consent()
     button('Pošalji').click()
@@ -117,9 +158,10 @@ describe('contributions from the daily word', () => {
     const page = await mountFinished()
     await finish()
     await page.get('[data-testid="daily-contribute-usage"]').trigger('click')
-    await vi.waitFor(() => expect(field<HTMLTextAreaElement>('textarea').value).toContain('kaže se i u mom mjestu'))
+    await vi.waitFor(() => expect(form()!.textContent).toContain('kaže se i u mom mjestu'))
     await page.get('[data-testid="daily-contribute-variant"]').trigger('click')
-    await vi.waitFor(() => expect(field<HTMLTextAreaElement>('textarea').value).toBe('Umjesto „hiža“ kod nas se kaže: '))
+    await vi.waitFor(() => expect(form()!.textContent).toContain('Kako se to kaže kod vas?'))
+    expect(form()!.textContent).not.toContain('kaže se i u mom mjestu')
     expect(page.get('[data-testid="daily-contribute-usage"]').attributes('aria-expanded')).toBe('false')
     button('Zatvori obrazac').click()
     await vi.waitFor(() => expect(form()).toBeNull())
@@ -130,12 +172,12 @@ describe('contributions from the daily word', () => {
     const page = await mountFinished()
     await finish()
     await page.get('[data-testid="daily-contribute-usage"]').trigger('click')
-    await vi.waitFor(() => expect(form()).not.toBeNull())
+    await vi.waitFor(() => expect(form()!.querySelector('[data-testid="word-intent-statement"]')).not.toBeNull())
     await consent()
     await choosePlace()
     failWith = { statusCode: 400, data: { issues: [{ field: 'wordId', code: 'invalid', message: 'x' }] } }
     button('Pošalji').click()
     await vi.waitFor(() => expect(form()!.textContent).toContain('Ova riječ više nije dostupna'))
-    expect(field<HTMLTextAreaElement>('textarea').value).toBe('„hiža“ kaže se i u mom mjestu.')
+    expect(form()!.querySelector('[data-testid="word-intent-statement"]')?.textContent?.trim()).toBe('„hiža“ kaže se i u mom mjestu.')
   })
 })

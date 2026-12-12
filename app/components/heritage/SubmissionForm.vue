@@ -2,6 +2,7 @@
 import type { FormError, SelectItem } from '@nuxt/ui'
 import { SUBMISSION_LIMITS, SUBMISSION_TYPES, validateSubmission } from '~~/shared/utils/submission'
 import type { SubmissionIntent, SubmissionType } from '~~/shared/utils/submission'
+import { VARIANT_REPORT_LIMITS } from '~~/shared/utils/variantReport'
 import { CONTRIBUTION_DRAFT_STORAGE_KEY, type ContributionDraft } from '~~/app/utils/contributionDraft'
 
 const props = defineProps<{
@@ -19,6 +20,11 @@ const props = defineProps<{
   stickyBar?: boolean
   /** Enables the device draft for the public contribute page. */
   draftKey?: string
+  /**
+   * With `word`, `wordId` and `intent`: the word is already known, so it is shown instead of asked for and only
+   * what the intent still needs is asked: the local form for `variant`, just the place for `usage`.
+   */
+  compact?: boolean
 }>()
 const formId = useId()
 
@@ -46,6 +52,10 @@ function clearType() {
 }
 
 const usage = computed(() => props.wordId && props.intent === 'usage')
+// Compact word contribution (checked only on send, so tapping from one field to the next never throws an error summary at the contributor): the sentence the editors read is built from the word and, for a variant, the one field the contributor fills in.
+const wordIntent = computed(() => !!(props.compact && props.word && props.wordId && props.intent))
+const localForm = ref('')
+const localInput = useTemplateRef<{ inputRef: HTMLInputElement | null }>('localInput')
 const placeQuery = ref('')
 const form = useTemplateRef('form')
 const textarea = useTemplateRef<{ textareaRef: HTMLTextAreaElement | null }>('textarea')
@@ -127,7 +137,7 @@ watch(() => props.fixedType, (type) => {
   if (type) state.type = type
 }, { immediate: true })
 
-watch(() => props.word, (word) => {
+function prefillText(word: string | undefined) {
   if (!word || state.text) return
   state.text = t(usage.value ? 'heritage.form.usagePrefill' : 'heritage.form.prefill', { word })
   state.type = 'word'
@@ -135,7 +145,13 @@ watch(() => props.word, (word) => {
     const element = textarea.value?.textareaRef
     element?.setSelectionRange(state.text.length, state.text.length)
   })
-}, { immediate: true })
+}
+
+watch(() => props.word, prefillText, { immediate: true })
+
+watch(localForm, (value) => {
+  if (wordIntent.value && !usage.value) state.text = t('heritage.form.prefill', { word: props.word }) + value.trim()
+})
 
 async function applyPresetPlace() {
   const preset = props.presetPlace
@@ -160,6 +176,8 @@ watch(() => props.presetPlace, () => {
 function validate(): FormError[] {
   const result = validateSubmission({ ...state, wordId: props.wordId, intent: props.wordId ? props.intent : undefined, locale: locale.value })
   const errors = result.ok ? [] : toFormErrors(result.issues)
+  // The sentence is never empty in a compact variant (it starts with the word), so its one field needs its own check.
+  if (wordIntent.value && !usage.value && !localForm.value.trim()) errors.unshift({ name: 'text', message: t('daily.contribute.variantRequired') })
   if (placeQuery.value.trim() && !state.placeId) errors.push({ name: 'place', message: t('heritage.places.choose') })
   validationErrors.value = errors
   if (errors.length) nextTick(() => summary.value?.focus())
@@ -182,6 +200,7 @@ async function send() {
   })
   if (outcome.ok) {
     Object.assign(state, { text: '', type: undefined, placeId: null, name: '', contact: '', consentPublish: false })
+    localForm.value = ''
     placeQuery.value = ''
     clearDraft()
     draftRestored.value = false
@@ -203,6 +222,7 @@ async function send() {
 function sendAnother() {
   sendState.value = 'idle'
   errorKind.value = null
+  if (wordIntent.value) prefillText(props.word)
 }
 const fieldLabels: Record<string, string> = {
   text: 'Tvoja riječ, izraz ili sjećanje',
@@ -253,6 +273,7 @@ const successActions = computed(() => [
       ref="form"
       :state="state"
       :validate="validate"
+      :validate-on="wordIntent ? [] : undefined"
       novalidate
       class="flex flex-col gap-4 rounded-lg bg-default p-4 ring ring-default sm:p-6"
       @submit="send"
@@ -280,7 +301,30 @@ const successActions = computed(() => [
           </li>
         </ul>
       </div>
+      <div
+        v-if="wordIntent"
+        class="rounded-lg bg-elevated px-3 py-2"
+        data-testid="word-intent-word"
+      >
+        <p class="text-xs text-muted">
+          {{ t('daily.contribute.word') }}
+        </p>
+        <p
+          class="text-lg font-bold wrap-anywhere text-highlighted"
+          lang="hr"
+        >
+          {{ props.word }}
+        </p>
+        <p
+          v-if="usage"
+          class="text-sm text-muted"
+          data-testid="word-intent-statement"
+        >
+          {{ state.text }}
+        </p>
+      </div>
       <UFormField
+        v-if="!wordIntent"
         name="text"
         :label="t('heritage.form.text')"
         required
@@ -293,6 +337,23 @@ const successActions = computed(() => [
           autoresize
           :maxlength="SUBMISSION_LIMITS.text.max"
           :placeholder="t('heritage.form.textPlaceholder')"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField
+        v-else-if="!usage"
+        name="text"
+        :label="t('daily.contribute.variantLabel')"
+        :help="t('daily.contribute.variantHelp')"
+        required
+      >
+        <UInput
+          ref="localInput"
+          v-model="localForm"
+          :maxlength="VARIANT_REPORT_LIMITS.variant.max"
+          autocapitalize="off"
+          spellcheck="false"
+          lang="hr"
           class="w-full"
         />
       </UFormField>
@@ -343,6 +404,7 @@ const successActions = computed(() => [
         v-model:contact="state.contact"
         v-model:consent-publish="state.consentPublish"
         v-model:website="state.website"
+        :collapsed="wordIntent"
       />
 
       <UAlert

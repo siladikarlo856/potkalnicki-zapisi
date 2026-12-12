@@ -1493,7 +1493,12 @@
       "title": "Pomozi nam",
       "variant": "Kod nas se kaže drugačije",
       "usage": "I u mom mjestu se tako kaže",
-      "close": "Zatvori obrazac"
+      "close": "Zatvori obrazac",
+      "word": "Riječ",
+      "variantLabel": "Kako se to kaže kod vas?",
+      "variantHelp": "Riječ ili izraz onako kako ga ti govoriš",
+      "variantRequired": "Upiši kako se to kaže kod vas.",
+      "addAbout": "Dodaj ime ili kontakt (nije obavezno)"
     },
     "nextSteps": {
       "title": "Što dalje?",
